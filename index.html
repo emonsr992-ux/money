@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Ads System - 1 Min Rotation</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    background:#0f172a;
+    font-family:Arial,sans-serif;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    color:white;
+    padding:20px;
+}
+
+.card{
+    width:100%;
+    max-width:360px;
+    background:#111827;
+    border-radius:22px;
+    padding:25px;
+    text-align:center;
+    box-shadow:0 0 30px rgba(0,0,0,.4);
+}
+
+.logo{
+    font-size:60px;
+    margin-bottom:10px;
+}
+
+h1{
+    font-size:28px;
+    margin-bottom:8px;
+}
+
+.desc{
+    color:#cbd5e1;
+    margin-bottom:20px;
+    font-size:15px;
+}
+
+.ip-box {
+    background: rgba(56, 189, 248, 0.1);
+    color: #38bdf8;
+    padding: 10px;
+    border-radius: 10px;
+    font-family: monospace;
+    font-size: 15px;
+    font-weight: bold;
+    margin: 10px 0;
+    border: 1px solid rgba(56, 189, 248, 0.2);
+}
+
+.status{
+    margin-top:20px;
+    color:#38bdf8;
+    min-height:24px;
+    font-size:16px;
+    font-weight: bold;
+}
+
+.timer{
+    font-size:38px;
+    font-weight:bold;
+    color:#22c55e;
+    margin:18px 0;
+}
+
+button{
+    width:100%;
+    border:none;
+    border-radius:14px;
+    padding:15px;
+    font-size:18px;
+    cursor:pointer;
+    margin-top:12px;
+    transition:.2s;
+}
+
+.start{
+    background:#22c55e;
+    color:white;
+}
+
+.stop{
+    background:#ef4444;
+    color:white;
+}
+
+button:hover{
+    transform:scale(1.02);
+}
+
+.footer{
+    margin-top:18px;
+    font-size:13px;
+    color:#94a3b8;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+
+<div class="logo">📺</div>
+
+<h1>Smart Ads</h1>
+
+<div class="desc">
+1 Min IP Rotation System
+</div>
+
+<div class="ip-box" id="ip-address">Fetching IP...</div>
+
+<div class="timer" id="timer">
+--
+</div>
+
+<button class="start" onclick="startSystem()">
+Start
+</button>
+
+<button class="stop" onclick="stopSystem()">
+Stop
+</button>
+
+<div class="status" id="status">
+Idle
+</div>
+
+<div class="footer">
+Mobile Optimized
+</div>
+
+</div>
+
+<!-- ✅ টেলিগ্রাম এবং প্রোটোকল ফিক্সড করা মনিট্যাগ SDK লিংক -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://libtl.com/sdk.js" data-zone="11246000" data-sdk="show_11246000"></script>
+
+<script>
+let running = false;
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+if (window.Telegram && window.Telegram.WebApp) {
+    window.Telegram.WebApp.expand();
+}
+
+function setStatus(text){
+    document.getElementById("status").innerHTML = text;
+}
+
+function setTimer(text){
+    document.getElementById("timer").innerText = text;
+}
+
+function stopSystem(){
+    running = false;
+    localStorage.setItem("running", "0");
+    setStatus("Stopped");
+    setTimer("--");
+}
+
+function startSystem(){
+    if (running) return;
+    running = true;
+    localStorage.setItem("running", "1");
+    setStatus("Started");
+    executeAutomationChain();
+}
+
+async function getLiveIP() {
+    try {
+        const response = await fetch('https://api.ipify.org?format=json');
+        const data = await response.json();
+        document.getElementById('ip-address').innerText = data.ip;
+        return true;
+    } catch (error) {
+        document.getElementById('ip-address').innerText = "IP Load Failed";
+        return false;
+    }
+}
+
+async function runCycleCountdown(totalSeconds) {
+    for (let i = totalSeconds; i > 0; i--) {
+        if (!running) return false;
+        setTimer(i + "s");
+        await sleep(1000);
+    }
+    return true;
+}
+
+// অ্যাড শো করার জন্য ডাইনামিক ফাংশন
+async function showSingleAd(adNumber) {
+    if (!running) return;
+    
+    setStatus(`📺 Loading Ad #${adNumber}...`);
+    
+    let tries = 0;
+    // স্লো আইপির জন্য সর্বোচ্চ ৫ সেকেন্ড পর্যন্ত স্ক্রিপ্ট চেক করবে
+    while (typeof window.show_11246000 !== "function" && tries < 5) {
+        await sleep(1000);
+        tries++;
+    }
+
+    if (typeof window.show_11246000 !== "function") {
+        setStatus("<span style='color:#ef4444;'>Monetag SDK Offline!</span>");
+        return;
+    }
+
+    try {
+        if (typeof window.show_11246000 === "function") {
+            window.show_11246000('pop').then(() => {
+                setStatus(`<span style='color:#22c55e;'>Ad #${adNumber} Completed ✓</span>`);
+            }).catch(() => {
+                try {
+                    window.show_11246000();
+                    setStatus(`<span style='color:#22c55e;'>Ad #${adNumber} Fired</span>`);
+                } catch(e) {
+                    setStatus("Ad Render Error");
+                }
+            });
+        }
+    } catch (err) {
+        setStatus("Ad Trigger Failed");
+    }
+}
+
+// ১ মিনিটের মেইন রোটেশন লুপ (টোটাল ৬০ সেকেন্ড)
+async function executeAutomationChain() {
+    if (!running) return;
+
+    // ১. প্রথমেই আইপি চেক করবে
+    setStatus("Checking Proxy IP...");
+    await getLiveIP();
+    
+    // ২. স্ক্রিনে লেখা উঠবে
+    setStatus("<span style='color:#38bdf8;'>IP Changed! Now work start...</span>");
+    
+    // ৩. ১ম ৬ সেকেন্ডের গ্যাপ/কাউন্টডাউন
+    let ready = await runCycleCountdown(6);
+    if (!ready || !running) return;
+
+    // ৪. ১ম অ্যাড ভিউ (৬ নম্বর সেকেন্ডে)
+    await showSingleAd(1);
+
+    // ৫. ২য় অ্যাড আসার আগে পরবর্তী ২৪ সেকেন্ডের গ্যাপ (৬ + ২৪ = ৩০ সেকেন্ড পূর্ণ হবে)
+    let waitNext = await runCycleCountdown(24);
+    if (!waitNext || !running) return;
+
+    // ৬. ২য় অ্যাড ভিউ (৩০ নম্বর সেকেন্ডে)
+    await showSingleAd(2);
+
+    // ৭. ১ মিনিট (৬০ সেকেন্ড) পূর্ণ হতে বাকি থাকা শেষ ৩০ সেকেন্ডের হোল্ড এবং কাউন্টডাউন
+    let finalHold = await runCycleCountdown(30);
+    if (!finalHold || !running) return;
+
+    // ৮. ঠিক ৬০ সেকেন্ড শেষ হওয়া মাত্রই পেজ রিলোড হবে নতুন আইপির জন্য
+    if (running) {
+        setStatus("IP Rotating... Reloading...");
+        window.location.reload(true);
+    }
+}
+
+window.onload = () => {
+    if (localStorage.getItem("running") === "1") {
+        running = true;
+        executeAutomationChain();
+    }
+};
+</script>
+
+</body>
+</html>
